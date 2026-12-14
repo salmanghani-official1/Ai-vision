@@ -1,0 +1,90 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Vision - Image Recognition</title>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@latest"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#101827;color:white;text-align:center}
+header{padding:25px 15px;background:#18263c}
+h1{color:#58d5ff;margin:5px}
+main{max-width:650px;margin:25px auto;padding:20px}
+.card{background:#1d2b42;padding:22px;border-radius:18px}
+input{width:100%;margin:20px 0}
+button{background:#09b9e8;color:#071827;border:0;padding:13px 25px;border-radius:10px;font-weight:bold}
+img{max-width:100%;max-height:300px;border-radius:12px;margin:15px 0}
+#result{margin-top:20px;text-align:left}
+.item{background:#293b55;padding:12px;margin:9px 0;border-radius:9px}
+small{color:#a9c3d9}
+</style>
+</head>
+<body>
+<header>
+<h1>AI VISION</h1>
+<p>AI Image Recognition System</p>
+</header>
+<main>
+<div class="card">
+<h2>Recognize Your Image</h2>
+<p>Upload an image and let AI identify it.</p>
+<input type="file" id="upload" accept="image/*">
+<img id="preview" hidden>
+<br>
+<button id="analyze">Recognize Image</button>
+<p id="status">Loading AI model...</p>
+<div id="result"></div>
+</div>
+</main>
+<script>
+let model=null;
+const upload=document.getElementById("upload");
+const preview=document.getElementById("preview");
+const status=document.getElementById("status");
+const result=document.getElementById("result");
+
+mobilenet.load().then(m=>{
+model=m;
+status.textContent="AI Model Ready! Upload an image.";
+}).catch(()=>{
+status.textContent="Model could not load. Check your internet.";
+});
+
+upload.addEventListener("change",()=>{
+const file=upload.files[0];
+if(!file)return;
+preview.src=URL.createObjectURL(file);
+preview.hidden=false;
+result.innerHTML="";
+status.textContent="Image selected. Press Recognize Image.";
+});
+
+document.getElementById("analyze").addEventListener("click",async()=>{
+if(!preview.src || !upload.files.length){
+status.textContent="Please upload an image first.";
+return;
+}
+if(!model){
+status.textContent="AI model is still loading. Please wait.";
+return;
+}
+status.textContent="AI is analyzing your image...";
+result.innerHTML="";
+try{
+const predictions=await model.classify(preview);
+result.innerHTML="<h3>Recognition Results</h3>";
+predictions.forEach(p=>{
+const percent=(p.probability*100).toFixed(2);
+result.innerHTML+=`<div class="item"><b>${p.className}</b><br><small>Confidence: ${percent}%</small></div>`;
+});
+status.textContent="Recognition complete!";
+}catch(e){
+status.textContent="Recognition failed. Please try another image.";
+}
+});
+</script>
+</body>
+</html>
